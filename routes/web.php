@@ -1,66 +1,34 @@
 <?php
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\SuperAdminController;
-use App\Http\Controllers\ClientController;
-use App\Http\Controllers\MemberController;
-use App\Http\Controllers\UrlController;
-use App\Http\Controllers\ProfileController;
-
-Route::get('/', function () {
-    return view('welcome');
-});
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InviteController;
+use App\Http\Controllers\ShortUrlController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AdminInviteController;
 
 
-// super admin code start here
-Route::middleware(['auth','role:super_admin'])->group(function(){
-    Route::get('/admin',[SuperAdminController::class,'index']);
-
-    Route::get('/admin/clients',[SuperAdminController::class,'clients']);
-    Route::post('/admin/client/store',[SuperAdminController::class,'storeClient']);
-
-    Route::get('/admin/urls',[SuperAdminController::class,'urls']);
-    Route::get('/admin/report',[SuperAdminController::class,'report']);
-    Route::get('/admin/export',[SuperAdminController::class,'export']);
-});
-
-Route::get('/admin/stats',[SuperAdminController::class,'stats']);
-// super admin code end here
-
-// client admin code start here
-Route::middleware(['auth','role:client_admin'])->group(function(){
-    Route::get('/client',[ClientController::class,'index']);
-
-    Route::get('/client/urls',[ClientController::class,'urls']);
-
-    Route::get('/client/members',[ClientController::class,'members']);
-    Route::post('/client/invite',[ClientController::class,'invite']);
-
-    Route::get('/client/report',[ClientController::class,'report']);
-    Route::get('/client/export',[ClientController::class,'export']);
-});
-// client admin end here
-
-
-// member code start here
-Route::middleware(['auth','role:member'])->group(function(){
-    Route::get('/member',[MemberController::class,'index']);
-    Route::post('/member/url',[MemberController::class,'store']);
-
-   Route::get('/member/export',[MemberController::class,'export'])->middleware('auth');
-});
-// member code end here
-
-
-
-Route::post('/generate-url',[UrlController::class,'store']);
-
-
+Route::get('/', fn() => redirect('/login'));
 
 Route::middleware('auth')->group(function () {
-    Route::get('/profile',[ProfileController::class,'edit'])->name('profile.edit');
+
+    Route::post('/invite', [InviteController::class , 'invite']);
+    Route::post('/url', [ShortUrlController::class , 'store']);
+
+    Route::post('/admin/invite', [AdminInviteController::class , 'invite']);
+
+    Route::post('/admin/short-url', [ShortUrlController::class , 'store']);
+
 });
 
- Route::get('/generate-code/{code}',[UrlController::class,'redirect']);
+Route::get('/dashboard', [DashboardController::class , 'index'])->middleware('auth');
 
+Route::get('/r/{code}', function ($code) {
+    $url = \App\Models\ShortUrl::where('code', $code)->firstOrFail();
+    $url->increment('hits');
+    return redirect($url->original_url);
+});
 
-require __DIR__.'/auth.php';
+Route::get('/set-password/{token}', [AuthController::class , 'showForm']);
+Route::post('/set-password', [AuthController::class , 'savePassword']);
+
+require __DIR__ . '/auth.php';

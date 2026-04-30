@@ -22,23 +22,29 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request)
     {
         $request->authenticate();
 
         $request->session()->regenerate();
 
+        $user = auth()->user();
 
-        if (auth()->user()->role == 'super_admin') {
-            return redirect('/admin');
+        if ($user->role === 'superadmin') {
+            return redirect('/dashboard');
         }
 
-        if (auth()->user()->role == 'client_admin') {
-            return redirect('/client');
+        if ($user->role === 'admin') {
+            return redirect('/dashboard');
         }
 
-        return redirect('/member');
+        if ($user->role === 'member') {
+            return redirect('/dashboard');
+        }
 
+
+        // fallback
+        return redirect('/dashboard');
     }
 
     /**

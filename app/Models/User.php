@@ -23,8 +23,9 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
-    'client_id',
-    'invite_token'
+        'company_id',
+        'invite_token',
+        'is_active'
     ];
 
     /**
@@ -50,8 +51,8 @@ class User extends Authenticatable
         ];
     }
 
-    public function client()
+    public function company()
     {
-        return $this->belongsTo(Client::class);
+        return $this->belongsTo(Company::class);
     }
 }
