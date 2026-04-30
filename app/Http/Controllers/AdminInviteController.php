@@ -17,20 +17,29 @@ class AdminInviteController extends Controller
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
-        if (!in_array($request->role, ['admin', 'member'])) {
-            return response()->json(['error' => 'Invalid role'], 400);
-        }
+        $request->validate([
+            'name'  => 'required|string|max:100',
+            'email' => 'required|email|unique:users,email',
+            'role'  => 'required|in:admin,member',
+        ], [
+            'name.required'  => 'Name is required.',
+            'email.required' => 'Email address is required.',
+            'email.email'    => 'Please enter a valid email address.',
+            'email.unique'   => 'This email is already registered.',
+            'role.required'  => 'Please select a role.',
+            'role.in'        => 'Role must be Admin or Member.',
+        ]);
 
         $token = Str::random(40);
 
         $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => bcrypt('temp123'),
-            'role' => $request->role,
-            'company_id' => $admin->company_id,
+            'name'         => $request->name,
+            'email'        => $request->email,
+            'password'     => bcrypt('temp123'),
+            'role'         => $request->role,
+            'company_id'   => $admin->company_id,
             'invite_token' => $token,
-            'is_active' => false
+            'is_active'    => false
         ]);
 
         $link = url('/set-password/' . $token);
@@ -39,6 +48,6 @@ class AdminInviteController extends Controller
             $msg->to($user->email)->subject('Invitation');
         });
 
-        return response()->json(['success' => 'Invitation sent']);
+        return response()->json(['success' => 'Invitation sent to ' . $user->email]);
     }
 }

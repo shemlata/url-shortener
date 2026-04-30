@@ -316,17 +316,47 @@
             var btn = $(this);
             var originalText = btn.text();
             var messageBox = $('#inviteMessage');
-            
+            var name = $('#name').val().trim();
+            var email = $('#email').val().trim();
+            var role = $('#role').val();
+            var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
             messageBox.html('');
+            $('#name').css('border-color', '');
+            $('#email').css('border-color', '');
+
+            var clientErrors = [];
+
+            if (name === '') {
+                clientErrors.push('Name is required.');
+                $('#name').css('border-color', '#ef4444');
+            }
+
+            if (email === '') {
+                clientErrors.push('Email address is required.');
+                $('#email').css('border-color', '#ef4444');
+            } else if (!emailRegex.test(email)) {
+                clientErrors.push('Please enter a valid email address.');
+                $('#email').css('border-color', '#ef4444');
+            }
+
+            if (clientErrors.length > 0) {
+                var errorHtml = '<ul style="margin: 0; padding-left: 18px;">';
+                clientErrors.forEach(function(msg) { errorHtml += '<li>' + msg + '</li>'; });
+                errorHtml += '</ul>';
+                messageBox.html('<div class="alert alert-danger">' + errorHtml + '</div>');
+                return;
+            }
+
             btn.text('Sending...').prop('disabled', true);
 
             $.ajax({
                 url: '/admin/invite',
                 method: 'POST',
                 data: {
-                    name: $('#name').val(),
-                    email: $('#email').val(),
-                    role: $('#role').val(),
+                    name: name,
+                    email: email,
+                    role: role,
                     _token: $('meta[name="csrf-token"]').attr('content')
                 },
                 success: function(res) {
@@ -334,7 +364,7 @@
                     membersTable.ajax.reload();
                     $('#name').val('');
                     $('#email').val('');
-                    
+
                     setTimeout(function() {
                         messageBox.fadeOut('slow', function() { $(this).html('').show(); });
                     }, 5000);
@@ -343,8 +373,12 @@
                     var errorMsg = 'An error occurred.';
                     if (xhr.status === 422) {
                         var errors = xhr.responseJSON.errors;
-                        errorMsg = '<ul>';
-                        $.each(errors, function(key, value) { errorMsg += '<li>' + value[0] + '</li>'; });
+                        errorMsg = '<ul style="margin: 0; padding-left: 18px;">';
+                        $.each(errors, function(key, value) {
+                            errorMsg += '<li>' + value[0] + '</li>';
+                            if (key === 'email') $('#email').css('border-color', '#ef4444');
+                            if (key === 'name') $('#name').css('border-color', '#ef4444');
+                        });
                         errorMsg += '</ul>';
                     } else if (xhr.responseJSON && xhr.responseJSON.error) {
                         errorMsg = xhr.responseJSON.error;
